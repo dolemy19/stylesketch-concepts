@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StyleSketch Concept Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: #0a0a0a;
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    color: #fff;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+  }
+
+  .study-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #999;
+    text-transform: uppercase;
+  }
+
+  .steps {
+    display: flex;
+    align-items: center;
+  }
+
+  .step-dot {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid #444;
+    background: transparent;
+    color: #999;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .step-dot:hover {
+    border-color: #666;
+    color: #ccc;
+  }
+
+  .step-dot.active {
+    background: #D4E672;
+    color: #212121;
+    border-color: #D4E672;
+  }
+
+  .step-line {
+    width: 40px;
+    height: 1.5px;
+    background: #333;
+    flex-shrink: 0;
+  }
+
+  .phone-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .iphone-frame {
+    position: relative;
+    width: 375px;
+    height: 812px;
+    background: #1a1a1a;
+    border: 2px solid #333;
+    border-radius: 44px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .power-button {
+    position: absolute;
+    right: -4px;
+    top: 180px;
+    width: 4px;
+    height: 64px;
+    background: #333;
+    border-radius: 0 2px 2px 0;
+  }
+
+  .volume-up {
+    position: absolute;
+    left: -4px;
+    top: 160px;
+    width: 4px;
+    height: 32px;
+    background: #333;
+    border-radius: 2px 0 0 2px;
+  }
+
+  .volume-down {
+    position: absolute;
+    left: -4px;
+    top: 200px;
+    width: 4px;
+    height: 32px;
+    background: #333;
+    border-radius: 2px 0 0 2px;
+  }
+
+  .screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 42px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .concept-panel {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: #fff;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .concept-panel.active {
+    display: block;
+  }
+
+  /* Hide scrollbar but keep functionality */
+  .concept-panel::-webkit-scrollbar {
+    width: 0;
+  }
+
+  /* App Store layout styles */
+  .app-header {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .app-icon-wrap {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .app-icon-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .app-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .app-name {
+    font-size: 17px;
+    font-weight: 700;
+    color: #212121;
+    line-height: 1.2;
+  }
+
+  .app-subtitle {
+    font-size: 13px;
+    font-weight: 400;
+    color: #999;
+    line-height: 1.3;
+  }
+
+  .get-button {
+    background: #007AFF;
+    color: #fff;
+    border: none;
+    border-radius: 100px;
+    padding: 6px 20px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+    cursor: default;
+  }
+
+  .metadata-row {
+    font-size: 11px;
+    color: #999;
+    padding: 0 16px 12px;
+    font-weight: 400;
+  }
+
+  .tagline {
+    font-size: 18px;
+    font-weight: 700;
+    color: #212121;
+    padding: 4px 16px 12px;
+    line-height: 1.3;
+  }
+
+  .screenshot-carousel {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 10px;
+    padding: 0 16px 16px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .screenshot-carousel::-webkit-scrollbar {
+    display: none;
+  }
+
+  .screenshot-card {
+    width: 200px;
+    height: 410px;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    scroll-snap-align: center;
+    flex-shrink: 0;
+    position: relative;
+    background: #f5f5f5;
+  }
+
+  .screenshot-card img.screenshot-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    display: block;
+  }
+
+  .screenshot-card iframe {
+    width: 390px;
+    height: 844px;
+    transform: scale(0.513);
+    transform-origin: top left;
+    pointer-events: none;
+    border: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .screenshot-headline {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.65));
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 30px 12px 10px;
+    line-height: 1.3;
+  }
+
+  .desc-section {
+    padding: 8px 16px 0;
+  }
+
+  .desc-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #212121;
+    margin-bottom: 6px;
+  }
+
+  .desc-body {
+    font-size: 13px;
+    font-weight: 400;
+    color: #333;
+    line-height: 1.55;
+  }
+
+  .bottom-pad {
+    height: 80px;
+    flex-shrink: 0;
+  }
+
+  .home-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 134px;
+    height: 5px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 3px;
+    z-index: 10;
+  }
+
+  .footer {
+    font-size: 11px;
+    color: #888;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="study-label">StyleSketch Concept Study</div>
+
+  <div class="steps">
+    <button class="step-dot active" data-concept="1" onclick="switchConcept(1)">1</button>
+    <div class="step-line"></div>
+    <button class="step-dot" data-concept="2" onclick="switchConcept(2)">2</button>
+    <div class="step-line"></div>
+    <button class="step-dot" data-concept="3" onclick="switchConcept(3)">3</button>
+    <div class="step-line"></div>
+    <button class="step-dot" data-concept="4" onclick="switchConcept(4)">4</button>
+  </div>
+
+  <div class="phone-wrapper" id="phoneWrapper">
+    <div class="iphone-frame" id="iphoneFrame">
+      <div class="power-button"></div>
+      <div class="volume-up"></div>
+      <div class="volume-down"></div>
+      <div class="screen">
+
+        <!-- Concept 1: Style Brief -->
+        <div class="concept-panel active" id="concept1">
+          <div class="app-header">
+            <div class="app-icon-wrap">
+              <img src="assets/app_icon_square.png" alt="StyleSketch">
+            </div>
+            <div class="app-info">
+              <div class="app-name">StyleSketch</div>
+              <div class="app-subtitle">Your Personal AI Stylist</div>
+            </div>
+            <button class="get-button">GET</button>
+          </div>
+          <div class="metadata-row">4.8 &#9733; 2.1K Ratings &bull; 4+ &bull; Lifestyle</div>
+          <div class="tagline">Just tell it the occasion.</div>
+          <div class="screenshot-carousel">
+            <div class="screenshot-card">
+              <img class="screenshot-img" src="assets/onboarding_basics_selected.png" alt="Pick your basics">
+              <div class="screenshot-headline">Pick your basics to get started</div>
+            </div>
+            <div class="screenshot-card">
+              <iframe src="01_style_brief.html"></iframe>
+              <div class="screenshot-headline">Describe what you're dressing for</div>
+            </div>
+            <div class="screenshot-card">
+              <iframe src="01_style_brief.html?state=results"></iframe>
+              <div class="screenshot-headline">Pick your favorite look</div>
+            </div>
+            <div class="screenshot-card">
+              <iframe src="01_style_brief.html?state=detail"></iframe>
+              <div class="screenshot-headline">Styled from your closet</div>
+            </div>
+          </div>
+          <div class="desc-section">
+            <div class="desc-label">Description</div>
+            <div class="desc-body">Describe what you're dressing for, and StyleSketch builds you an outfit from your own wardrobe. Date night, office day, weekend brunch — just type it and get styled. Swap pieces, refine your brief, or regenerate until it feels right. It's like having a stylist who knows your closet by heart.</div>
+          </div>
+          <div class="bottom-pad"></div>
+        </div>
+
+        <!-- Concept 2: Inspiration Feed -->
+        <div class="concept-panel" id="concept2">
+          <div class="app-header">
+            <div class="app-icon-wrap">
+              <img src="assets/app_icon_square.png" alt="StyleSketch">
+            </div>
+            <div class="app-info">
+              <div class="app-name">StyleSketch</div>
+              <div class="app-subtitle">See It. Style It. Wear It.</div>
+            </div>
+            <button class="get-button">GET</button>
+          </div>
+          <div class="metadata-row">4.8 &#9733; 2.1K Ratings &bull; 4+ &bull; Lifestyle</div>
+          <div class="tagline">Inspired by them. Styled from yours.</div>
+          <div class="screenshot-carousel">
+            <div class="screenshot-card">
+              <iframe src="02_inspiration_feed.html"></iframe>
+              <div class="screenshot-headline">Real outfits. Real people.</div>
+            </div>
+            <div class="screenshot-card">
+              <iframe src="02_inspiration_feed.html?state=result"></iframe>
+              <div class="screenshot-headline">Generated from your wardrobe</div>
+            </div>
+            <div class="screenshot-card">
+              <iframe src="02_inspiration_feed.html?state=discover"></iframe>
+              <div class="screenshot-headline">Discover new styles</div>
+            </div>
+            <div class="screenshot-card">
+              <iframe src="02_inspiration_feed.html?state=moodboards"></iframe>
+              <div class="screenshot-headline">Collect looks you love</div>
+            </div>
+          </div>
+          <div class="desc-section">
+            <div class="desc-label">Description</div>
+            <div class="desc-body">Scroll outfits from real people. Save looks that catch your eye to a moodboard. Then hit generate — and StyleSketch recreates the vibe using clothes you actually own. No more 'I wish I could wear that.' Now you can. Your wardrobe, their inspiration.</div>
+          </div>
+          <div class="bottom-pad"></div>
+        </div>
+
+        <!-- Concept 3: Multi-Day Planner -->
+        <div class="concept-panel" id="concept3">
+          <div class="app-header">
+            <div class="app-icon-wrap">
+              <img src="assets/app_icon_square.png" alt="StyleSketch">
+            </div>
+            <div class="app-info">
+              <div class="app-name">StyleSketch</div>
+              <div class="app-subtitle">Your Week, Styled</div>
+            </div>
+            <button class="get-button">GET</button>
+          </div>
+          <div class="metadata-row">4.8 &#9733; 2.1K Ratings &bull; 4+ &bull; Lifestyle</div>
+          <div class="tagline">Tell it your week. Get dressed for all of it.</div>
+          <div class="screenshot-carousel">
+            <div class="screenshot-card">
+              <img class="screenshot-img" src="assets/onboarding_basics_selected.png" alt="Start with your wardrobe">
+              <div class="screenshot-headline">Start with your wardrobe</div>
+            </div>
+            <div class="screenshot-card">
+              <iframe src="03_multi_day_planner.html"></iframe>
+              <div class="screenshot-headline">Describe your upcoming days</div>
+            </div>
+            <div class="screenshot-card">
+              <iframe src="03_multi_day_planner.html?state=detail"></iframe>
+              <div class="screenshot-headline">View details & packing list</div>
+            </div>
+            <div class="screenshot-card">
+              <img class="screenshot-img" src="assets/screenshots/c3_figma_todays_look.png" alt="See it on you">
+              <div class="screenshot-headline">See it on you</div>
+            </div>
+          </div>
+          <div class="desc-section">
+            <div class="desc-label">Description</div>
+            <div class="desc-body">Describe your upcoming days in plain language. StyleSketch checks the weather, understands the occasion, and generates outfits for each day — all from your real wardrobe. Trip coming up? Plan every look before you pack. It's the weather app for your closet.</div>
+          </div>
+          <div class="bottom-pad"></div>
+        </div>
+
+        <!-- Concept 4: Closet Browse -->
+        <div class="concept-panel" id="concept4">
+          <div class="app-header">
+            <div class="app-icon-wrap">
+              <img src="assets/app_icon_square.png" alt="StyleSketch">
+            </div>
+            <div class="app-info">
+              <div class="app-name">StyleSketch</div>
+              <div class="app-subtitle">Unlock Your Wardrobe</div>
+            </div>
+            <button class="get-button">GET</button>
+          </div>
+          <div class="metadata-row">4.8 &#9733; 2.1K Ratings &bull; 4+ &bull; Lifestyle</div>
+          <div class="tagline">Your best outfits are already in your closet.</div>
+          <div class="screenshot-carousel">
+            <div class="screenshot-card">
+              <iframe src="04_closet_browse.html"></iframe>
+              <div class="screenshot-headline">Browse everything you own</div>
+            </div>
+            <div class="screenshot-card">
+              <iframe src="04_closet_browse.html?state=result"></iframe>
+              <div class="screenshot-headline">Built around your picks</div>
+            </div>
+            <div class="screenshot-card">
+              <iframe src="04_closet_browse.html?state=outfits"></iframe>
+              <div class="screenshot-headline">All your generated looks</div>
+            </div>
+          </div>
+          <div class="desc-section">
+            <div class="desc-label">Description</div>
+            <div class="desc-body">See everything you own in one place. Tap that jacket you love, tell it the occasion, and StyleSketch builds a complete outfit around it. Rediscover forgotten pieces. Find combinations you'd never think of. The best outfit you'll wear tomorrow is already in your closet.</div>
+          </div>
+          <div class="bottom-pad"></div>
+        </div>
+
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <div class="footer">Tap a concept to compare &bull; Scroll within to explore</div>
+</div>
+
+<script>
+  var activeConcept = 1;
+
+  function switchConcept(num) {
+    if (num === activeConcept) return;
+    activeConcept = num;
+
+    document.querySelectorAll('.step-dot').forEach(function(dot) {
+      dot.classList.toggle('active', parseInt(dot.dataset.concept) === num);
+    });
+
+    document.querySelectorAll('.concept-panel').forEach(function(panel, i) {
+      panel.classList.toggle('active', i + 1 === num);
+    });
+  }
+
+  function handleResize() {
+    var frame = document.getElementById('iphoneFrame');
+    var vh = window.innerHeight;
+    var vw = window.innerWidth;
+
+    var availH = vh - 160;
+    var availW = vw - 48;
+
+    var scaleH = availH / 812;
+    var scaleW = availW / 375;
+    var s = Math.min(scaleH, scaleW, 1);
+
+    frame.style.transform = 'scale(' + s + ')';
+    frame.style.transformOrigin = 'top center';
+
+    var wrapper = document.getElementById('phoneWrapper');
+    wrapper.style.height = (812 * s) + 'px';
+    wrapper.style.width = (375 * s) + 'px';
+  }
+
+  window.addEventListener('resize', handleResize);
+  window.addEventListener('load', handleResize);
+  handleResize();
+
+  // Drag-scroll for all screenshot carousels
+  document.querySelectorAll('.screenshot-carousel').forEach(function(carousel) {
+    var isDown = false, startX, scrollLeft;
+    carousel.style.cursor = 'grab';
+
+    carousel.addEventListener('mousedown', function(e) {
+      isDown = true;
+      carousel.style.cursor = 'grabbing';
+      startX = e.pageX - carousel.offsetLeft;
+      scrollLeft = carousel.scrollLeft;
+      e.preventDefault();
+    });
+
+    carousel.addEventListener('mouseleave', function() {
+      isDown = false;
+      carousel.style.cursor = 'grab';
+    });
+
+    carousel.addEventListener('mouseup', function() {
+      isDown = false;
+      carousel.style.cursor = 'grab';
+    });
+
+    carousel.addEventListener('mousemove', function(e) {
+      if (!isDown) return;
+      e.preventDefault();
+      var x = e.pageX - carousel.offsetLeft;
+      carousel.scrollLeft = scrollLeft - (x - startX) * 1.5;
+    });
+  });
+</script>
+
+</body>
+</html>
