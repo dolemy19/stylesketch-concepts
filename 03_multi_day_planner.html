@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StyleSketch — Multi-Day Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #D4E672;
+    --secondary: #212121;
+    --tertiary: #F2EFE9;
+    --neutral: #6B6B6B;
+    --bg: #FAFAF7;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: #e0e0e0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    overflow: hidden;
+  }
+  .phone {
+    width: 390px;
+    height: 844px;
+    transform-origin: center center;
+    background: var(--bg);
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.15);
+    display: flex;
+    flex-direction: column;
+  }
+  .status-bar {
+    height: 54px;
+    padding: 14px 28px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .status-icons span { font-size: 12px; }
+
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 24px;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .content::-webkit-scrollbar { display: none; }
+
+  .logo {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--secondary);
+    text-align: center;
+    margin: 16px 0 20px;
+  }
+
+  /* Input state */
+  .input-state { transition: opacity 0.3s; }
+  .input-state.hidden { opacity: 0; pointer-events: none; position: absolute; }
+
+  .brief-textarea {
+    width: 100%;
+    border: none;
+    background: var(--tertiary);
+    border-radius: 18px;
+    padding: 16px 18px;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--secondary);
+    resize: none;
+    outline: none;
+    line-height: 1.5;
+    min-height: 72px;
+  }
+  .brief-textarea::placeholder { color: var(--neutral); }
+
+  .prompt-chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 14px 0 4px;
+    margin-bottom: 14px;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .prompt-chips::-webkit-scrollbar { display: none; }
+  .prompt-chip {
+    flex-shrink: 0;
+    background: white;
+    border: 1.5px solid #e0ddd6;
+    border-radius: 20px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .prompt-chip:active {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+
+  .generate-full-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--primary);
+    border: none;
+    border-radius: 28px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--secondary);
+    cursor: pointer;
+    transition: transform 0.15s;
+    margin-bottom: 24px;
+  }
+  .generate-full-btn:active { transform: scale(0.97); }
+
+  /* Inspiration plans */
+  .inspo-section-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--neutral);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+  }
+  .inspo-plan {
+    background: white;
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: transform 0.15s;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+  }
+  .inspo-plan:last-child { margin-bottom: 96px; }
+  .inspo-plan:active { transform: scale(0.98); }
+  .inspo-plan-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .inspo-plan-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--secondary);
+  }
+  .inspo-plan-days {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--neutral);
+    background: var(--tertiary);
+    border-radius: 10px;
+    padding: 4px 10px;
+  }
+  .inspo-outfits-row {
+    display: flex;
+    gap: 6px;
+  }
+  .inspo-outfit-col {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+  }
+  .inspo-outfit-day {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--neutral);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-bottom: 4px;
+  }
+  .inspo-outfit-img {
+    width: 100%;
+    aspect-ratio: 3/4;
+    object-fit: cover;
+    border-radius: 10px;
+    background: var(--tertiary);
+    display: block;
+  }
+
+  /* ——— Detail overlay ——— */
+  .detail-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--bg);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  .detail-overlay.visible { transform: translateY(0); }
+  .detail-top-bar {
+    padding: 58px 24px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .detail-back {
+    width: 36px; height: 36px;
+    background: white;
+    border: none; border-radius: 50%;
+    font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .detail-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--secondary);
+    flex: 1;
+  }
+  .detail-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 24px;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .detail-scroll::-webkit-scrollbar { display: none; }
+  .detail-tab { display: none; }
+  .detail-tab.active { display: block; }
+
+  /* Outfits tab */
+  .detail-day {
+    margin-bottom: 24px;
+  }
+  .detail-day:last-child { margin-bottom: 80px; }
+  .detail-day-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .detail-day-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--secondary);
+  }
+  .detail-day-occasion {
+    font-size: 12px;
+    color: var(--neutral);
+    font-weight: 500;
+  }
+  .detail-outfit-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .detail-outfit-photo {
+    width: 100px;
+    aspect-ratio: 3/4;
+    border-radius: 14px;
+    object-fit: cover;
+    background: var(--tertiary);
+    flex-shrink: 0;
+  }
+  .detail-items-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .detail-item-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: white;
+    border-radius: 10px;
+    padding: 6px 10px;
+  }
+  .detail-item-thumb {
+    width: 32px;
+    height: 40px;
+    object-fit: contain;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .detail-item-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--secondary);
+  }
+
+  /* Packing tab */
+  .packing-summary {
+    font-size: 13px;
+    color: var(--neutral);
+    margin-bottom: 14px;
+  }
+  .packing-summary span {
+    font-weight: 700;
+    color: var(--secondary);
+  }
+  .packing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .packing-item {
+    background: white;
+    border-radius: 14px;
+    padding: 8px;
+    text-align: center;
+  }
+  .packing-item-img {
+    width: 100%;
+    aspect-ratio: 3/4;
+    object-fit: contain;
+    border-radius: 8px;
+    margin-bottom: 4px;
+  }
+  .packing-item-name {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--secondary);
+    line-height: 1.2;
+  }
+  .packing-item-usage {
+    font-size: 10px;
+    color: var(--neutral);
+    margin-top: 2px;
+  }
+
+  /* Detail action bar */
+  .detail-actions {
+    display: flex;
+    gap: 10px;
+    padding: 12px 24px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 20px));
+    background: var(--bg);
+    border-top: 1px solid rgba(0,0,0,0.06);
+    flex-shrink: 0;
+  }
+  .detail-action-btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: 24px;
+    border: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .detail-action-btn:active { transform: scale(0.97); }
+  .detail-action-btn.primary {
+    background: var(--primary);
+    color: var(--secondary);
+  }
+  .detail-action-btn.outlined {
+    background: white;
+    color: var(--secondary);
+    border: 1.5px solid #e0ddd6;
+  }
+
+  /* Tweak bottom sheet */
+  .tweak-sheet-backdrop {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 25;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .tweak-sheet-backdrop.visible { opacity: 1; pointer-events: all; }
+  .tweak-sheet {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    z-index: 26;
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    display: flex;
+    flex-direction: column;
+    max-height: 70%;
+  }
+  .tweak-sheet.visible { transform: translateY(0); }
+  .tweak-sheet-handle {
+    width: 36px; height: 4px;
+    background: #d0d0d0;
+    border-radius: 2px;
+    margin: 10px auto 0;
+  }
+  .tweak-sheet-content {
+    padding: 16px 24px 0;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .tweak-sheet-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--secondary);
+    margin-bottom: 10px;
+  }
+  .tweak-sheet-textarea {
+    width: 100%;
+    border: none;
+    background: var(--tertiary);
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--secondary);
+    resize: none;
+    outline: none;
+    line-height: 1.5;
+    min-height: 64px;
+  }
+  .tweak-sheet-textarea::placeholder { color: var(--neutral); }
+  .tweak-sheet-btn {
+    margin: 14px 24px;
+    padding: 14px;
+    background: var(--primary);
+    border: none;
+    border-radius: 24px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--secondary);
+    cursor: pointer;
+    transition: transform 0.15s;
+    flex-shrink: 0;
+  }
+  .tweak-sheet-btn:active { transform: scale(0.97); }
+
+  /* Result state */
+  .result-state {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .result-state.visible {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .result-header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .result-logo {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--secondary);
+  }
+  .edit-brief-btn {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--neutral);
+    background: var(--tertiary);
+    border: none;
+    border-radius: 16px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .result-brief-summary {
+    background: var(--tertiary);
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--neutral);
+    margin-bottom: 20px;
+    line-height: 1.4;
+  }
+  .day-card {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  }
+  .day-card:last-child { margin-bottom: 96px; }
+  .day-header {
+    padding: 16px 16px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .day-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--neutral);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .day-occasion {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--secondary);
+    margin-top: 2px;
+  }
+  .day-weather {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--neutral);
+    margin-top: 8px;
+  }
+  .day-weather-icon { font-size: 16px; }
+  .day-outfit {
+    display: flex;
+    gap: 8px;
+    padding: 14px 16px 16px;
+    overflow-x: auto;
+  }
+  .day-outfit-item {
+    width: 90px;
+    flex-shrink: 0;
+  }
+  .day-outfit-img {
+    width: 90px;
+    height: 110px;
+    border-radius: 12px;
+    object-fit: contain;
+    display: block;
+    background: var(--tertiary);
+  }
+  .day-outfit-label {
+    font-size: 11px;
+    color: var(--secondary);
+    font-weight: 500;
+    margin-top: 6px;
+    text-align: center;
+  }
+  .day-actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 16px 14px;
+  }
+  .tweak-btn {
+    padding: 8px 14px;
+    background: var(--primary);
+    border: none;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--secondary);
+    cursor: pointer;
+  }
+  .delete-btn {
+    width: 32px; height: 32px;
+    background: var(--tertiary);
+    border: none; border-radius: 10px;
+    font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Loading */
+  .loading-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--bg);
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .loading-overlay.visible { opacity: 1; pointer-events: all; }
+  .loading-spinner {
+    width: 48px; height: 48px;
+    border: 3px solid var(--tertiary);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { margin-top: 16px; font-size: 15px; color: var(--neutral); }
+  .loading-sub { margin-top: 8px; font-size: 13px; color: var(--neutral); opacity: 0.6; }
+
+  /* Keyboard */
+  .keyboard {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 260px; background: #d1d3d9; z-index: 30;
+    transform: translateY(100%); transition: transform 0.3s ease;
+    display: flex; flex-direction: column; padding: 8px 4px; gap: 6px;
+  }
+  .keyboard.visible { transform: translateY(0); }
+  .kb-row { display: flex; justify-content: center; gap: 5px; }
+  .kb-key {
+    min-width: 32px; height: 40px; background: white; border: none;
+    border-radius: 6px; font-family: inherit; font-size: 16px; color: #333;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 0 #999;
+  }
+  .kb-key.wide { min-width: 50px; font-size: 12px; background: #adb3bc; color: white; }
+  .kb-key.space { flex: 1; max-width: 180px; font-size: 13px; }
+  .kb-key.done {
+    min-width: 60px; font-size: 13px; font-weight: 600;
+    background: var(--primary); color: var(--secondary);
+  }
+
+  .tab-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 84px;
+    background: white;
+    border-top: 1px solid #eee;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-around;
+    padding-top: 10px;
+    z-index: 2;
+  }
+  .tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 4px 12px;
+  }
+  .tab svg { width: 24px; height: 24px; }
+  .tab span {
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--neutral);
+  }
+  .tab.active span { color: var(--secondary); }
+  .tab.active svg { color: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="status-bar">
+    <span>9:41</span>
+    <div class="status-icons"><span>●●●●</span><span>WiFi</span><span>100%</span></div>
+  </div>
+
+  <div class="content" id="mainContent">
+    <!-- Input State -->
+    <div class="input-state" id="inputState">
+      <div class="logo">StyleSketch</div>
+
+      <textarea class="brief-textarea" id="briefInput" placeholder="What's coming up? e.g. office Friday, park Saturday, jazz bar Sunday night..." onclick="showKeyboard()"></textarea>
+
+      <div class="prompt-chips">
+        <button class="prompt-chip" onclick="useBrief(this)" data-brief="Friday in office, meeting a friend in the park on Saturday, and dinner at a jazz bar on Sunday night">Office → Park → Jazz bar</button>
+        <button class="prompt-chip" onclick="useBrief(this)" data-brief="3-day trip to Tokyo — temples, shopping in Harajuku, nice dinner on the last night">3 days in Tokyo</button>
+        <button class="prompt-chip" onclick="useBrief(this)" data-brief="Work from home Monday, gym Tuesday morning then client lunch, Wednesday is casual">WFH → Gym → Casual</button>
+        <button class="prompt-chip" onclick="useBrief(this)" data-brief="Saturday beach day, Sunday brunch then gallery opening in the evening">Beach → Brunch → Gallery</button>
+      </div>
+
+      <button class="generate-full-btn" id="generateBtn" onclick="generatePlan()">Generate my plan</button>
+
+      <div id="inspoSection">
+        <div class="inspo-section-label">Inspiration</div>
+
+        <div class="inspo-plan" onclick="openDetail(0)">
+          <div class="inspo-plan-header">
+            <div class="inspo-plan-title">Weekend getaway</div>
+            <div class="inspo-plan-days">3 days</div>
+          </div>
+          <div class="inspo-outfits-row">
+            <div class="inspo-outfit-col">
+              <div class="inspo-outfit-day">Fri</div>
+              <img class="inspo-outfit-img" src="assets/outfits-woman/outfit_01_casual_coffee%201.png">
+            </div>
+            <div class="inspo-outfit-col">
+              <div class="inspo-outfit-day">Sat</div>
+              <img class="inspo-outfit-img" src="assets/outfits-woman/outfit_04_hangout_friends%201.png">
+            </div>
+            <div class="inspo-outfit-col">
+              <div class="inspo-outfit-day">Sun</div>
+              <img class="inspo-outfit-img" src="assets/outfits-woman/outfit_07_brunch_chic_nobg.png">
+            </div>
+          </div>
+        </div>
+
+        <div class="inspo-plan" onclick="openDetail(1)">
+          <div class="inspo-plan-header">
+            <div class="inspo-plan-title">Work week starter</div>
+            <div class="inspo-plan-days">3 days</div>
+          </div>
+          <div class="inspo-outfits-row">
+            <div class="inspo-outfit-col">
+              <div class="inspo-outfit-day">Mon</div>
+              <img class="inspo-outfit-img" src="assets/outfits-woman/outfit_02_smart_casual_work%201.png">
+            </div>
+            <div class="inspo-outfit-col">
+              <div class="inspo-outfit-day">Tue</div>
+              <img class="inspo-outfit-img" src="assets/outfits-woman/outfit_03_date_night%201.png">
+            </div>
+            <div class="inspo-outfit-col">
+              <div class="inspo-outfit-day">Wed</div>
+              <img class="inspo-outfit-img" src="assets/outfits-woman/outfit_05_weekend_errands%201.png">
+            </div>
+          </div>
+        </div>
+
+        <div class="inspo-plan" onclick="openDetail(2)">
+          <div class="inspo-plan-header">
+            <div class="inspo-plan-title">Active weekend</div>
+            <div class="inspo-plan-days">2 days</div>
+          </div>
+          <div class="inspo-outfits-row">
+            <div class="inspo-outfit-col">
+              <div class="inspo-outfit-day">Sat</div>
+              <img class="inspo-outfit-img" src="assets/outfits-woman/outfit_06_sporty_casual%201.png">
+            </div>
+            <div class="inspo-outfit-col">
+              <div class="inspo-outfit-day">Sun</div>
+              <img class="inspo-outfit-img" src="assets/outfits-woman/outfit_09_casual_date_nobg.png">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result State -->
+    <div class="result-state" id="resultState">
+      <div class="result-header-section">
+        <div class="result-logo">3-day plan</div>
+        <button class="edit-brief-btn" onclick="editBrief()">Edit brief</button>
+      </div>
+      <div class="result-brief-summary" id="resultBrief"></div>
+
+      <div class="day-card">
+        <div class="day-header">
+          <div class="day-info">
+            <div class="day-label">Friday</div>
+            <div class="day-occasion">Office</div>
+          </div>
+          <div class="day-weather">
+            <span class="day-weather-icon">☀️</span>
+            29°C Sunny
+          </div>
+        </div>
+        <div class="day-outfit">
+          <div class="day-outfit-item">
+            <img class="day-outfit-img" src="assets/items_transparent/05_female_white_linen_button_down_shirt.png">
+            <div class="day-outfit-label">Linen Button Down</div>
+          </div>
+          <div class="day-outfit-item">
+            <img class="day-outfit-img" src="assets/items_transparent/08_female_khaki_linen_wide_leg_trousers.png">
+            <div class="day-outfit-label">Wide Leg Trousers</div>
+          </div>
+          <div class="day-outfit-item">
+            <img class="day-outfit-img" src="assets/items_transparent/13_female_tan_leather_slide_sandals.png">
+            <div class="day-outfit-label">Tan Sandals</div>
+          </div>
+        </div>
+        <div class="day-actions">
+          <button class="tweak-btn">Tweak</button>
+          <button class="delete-btn">🗑</button>
+        </div>
+      </div>
+
+      <div class="day-card">
+        <div class="day-header">
+          <div class="day-info">
+            <div class="day-label">Saturday</div>
+            <div class="day-occasion">Park & Coffee</div>
+          </div>
+          <div class="day-weather">
+            <span class="day-weather-icon">⛅</span>
+            30°C Humid
+          </div>
+        </div>
+        <div class="day-outfit">
+          <div class="day-outfit-item">
+            <img class="day-outfit-img" src="assets/items_transparent/01_female_white_crew_neck_tshirt.png">
+            <div class="day-outfit-label">White Crew Neck</div>
+          </div>
+          <div class="day-outfit-item">
+            <img class="day-outfit-img" src="assets/items_transparent/06_female_denim_jorts.png">
+            <div class="day-outfit-label">Denim Jorts</div>
+          </div>
+          <div class="day-outfit-item">
+            <img class="day-outfit-img" src="assets/items_transparent/11_female_white_leather_lowtop_sneakers.png">
+            <div class="day-outfit-label">White Sneakers</div>
+          </div>
+        </div>
+        <div class="day-actions">
+          <button class="tweak-btn">Tweak</button>
+          <button class="delete-btn">🗑</button>
+        </div>
+      </div>
+
+      <div class="day-card">
+        <div class="day-header">
+          <div class="day-info">
+            <div class="day-label">Sunday</div>
+            <div class="day-occasion">Jazz Bar</div>
+          </div>
+          <div class="day-weather">
+            <span class="day-weather-icon">🌤</span>
+            28°C Clouds
+          </div>
+        </div>
+        <div class="day-outfit">
+          <div class="day-outfit-item">
+            <img class="day-outfit-img" src="assets/items_transparent/02_female_black_fitted_crew_neck_tshirt.png">
+            <div class="day-outfit-label">Black Fitted Tee</div>
+          </div>
+          <div class="day-outfit-item">
+            <img class="day-outfit-img" src="assets/items_transparent/09_female_straight_cut_black_jeans.png">
+            <div class="day-outfit-label">Black Jeans</div>
+          </div>
+          <div class="day-outfit-item">
+            <img class="day-outfit-img" src="assets/items_transparent/15_female_black_strappy_flat_sandals.png">
+            <div class="day-outfit-label">Strappy Sandals</div>
+          </div>
+        </div>
+        <div class="day-actions">
+          <button class="tweak-btn">Tweak</button>
+          <button class="delete-btn">🗑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail overlay -->
+  <div class="detail-overlay" id="detailOverlay">
+    <div class="detail-top-bar">
+      <button class="detail-back" onclick="detailBack()">←</button>
+      <div class="detail-title" id="detailTitle"></div>
+    </div>
+    <div class="detail-scroll" id="detailScroll">
+      <div class="detail-tab active" id="tab-outfits"></div>
+      <div class="detail-tab" id="tab-packing"></div>
+    </div>
+    <div class="detail-actions" id="detailActions">
+      <button class="detail-action-btn outlined" onclick="showPackingList()">View packing list</button>
+      <button class="detail-action-btn primary" onclick="openTweakSheet()">Tweak prompt</button>
+    </div>
+
+    <!-- Tweak bottom sheet -->
+    <div class="tweak-sheet-backdrop" id="tweakBackdrop" onclick="closeTweakSheet()"></div>
+    <div class="tweak-sheet" id="tweakSheet">
+      <div class="tweak-sheet-handle"></div>
+      <div class="tweak-sheet-content">
+        <div class="tweak-sheet-label">Tweak this plan</div>
+        <textarea class="tweak-sheet-textarea" id="tweakInput" placeholder="e.g. make Sunday more dressy, swap the sandals for sneakers..."></textarea>
+      </div>
+      <button class="tweak-sheet-btn" onclick="submitTweak()">Regenerate plan</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-overlay" id="loading">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Planning your looks...</div>
+    <div class="loading-sub">Checking weather & building outfits</div>
+  </div>
+
+  <!-- Keyboard -->
+  <div class="keyboard" id="keyboard">
+    <div class="kb-row">
+      <button class="kb-key">q</button><button class="kb-key">w</button><button class="kb-key">e</button>
+      <button class="kb-key">r</button><button class="kb-key">t</button><button class="kb-key">y</button>
+      <button class="kb-key">u</button><button class="kb-key">i</button><button class="kb-key">o</button>
+      <button class="kb-key">p</button>
+    </div>
+    <div class="kb-row">
+      <button class="kb-key">a</button><button class="kb-key">s</button><button class="kb-key">d</button>
+      <button class="kb-key">f</button><button class="kb-key">g</button><button class="kb-key">h</button>
+      <button class="kb-key">j</button><button class="kb-key">k</button><button class="kb-key">l</button>
+    </div>
+    <div class="kb-row">
+      <button class="kb-key wide">⇧</button>
+      <button class="kb-key">z</button><button class="kb-key">x</button><button class="kb-key">c</button>
+      <button class="kb-key">v</button><button class="kb-key">b</button><button class="kb-key">n</button>
+      <button class="kb-key">m</button>
+      <button class="kb-key wide">⌫</button>
+    </div>
+    <div class="kb-row">
+      <button class="kb-key wide">123</button>
+      <button class="kb-key space">space</button>
+      <button class="kb-key done" onclick="hideKeyboard()">Done</button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab active">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Closet</span>
+    </button>
+    <button class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 2v4"/><path d="M16 2v4"/></svg>
+      <span>Planner</span>
+    </button>
+    <button class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a6 6 0 0112 0v2"/></svg>
+      <span>Profile</span>
+    </button>
+  </div>
+</div>
+
+<script>
+  const plans = [
+    {
+      title: 'Weekend getaway',
+      brief: 'Friday travel day, Saturday exploring the city and coffee shops, Sunday brunch then head home',
+      days: [
+        {
+          day: 'Friday', occasion: 'Travel day',
+          outfit: 'assets/outfits-woman/outfit_01_casual_coffee%201.png',
+          items: [
+            { img: 'assets/items_transparent/05_female_white_linen_button_down_shirt.png', name: 'Linen Button Down' },
+            { img: 'assets/items_transparent/08_female_khaki_linen_wide_leg_trousers.png', name: 'Wide Leg Trousers' },
+            { img: 'assets/items_transparent/13_female_tan_leather_slide_sandals.png', name: 'Tan Sandals' },
+          ]
+        },
+        {
+          day: 'Saturday', occasion: 'Exploring & coffee',
+          outfit: 'assets/outfits-woman/outfit_04_hangout_friends%201.png',
+          items: [
+            { img: 'assets/items_transparent/02_female_black_fitted_crew_neck_tshirt.png', name: 'Black Fitted Tee' },
+            { img: 'assets/items_transparent/06_female_denim_jorts.png', name: 'Denim Jorts' },
+            { img: 'assets/items_transparent/11_female_white_leather_lowtop_sneakers.png', name: 'White Sneakers' },
+            { img: 'assets/items_transparent/32_unisex_red_hat.png', name: 'Red Cap' },
+          ]
+        },
+        {
+          day: 'Sunday', occasion: 'Brunch',
+          outfit: 'assets/outfits-woman/outfit_07_brunch_chic_nobg.png',
+          items: [
+            { img: 'assets/items_transparent/05_female_white_linen_button_down_shirt.png', name: 'Linen Button Down' },
+            { img: 'assets/items_transparent/10_female_polka_dot_skirt.png', name: 'Polka Dot Skirt' },
+            { img: 'assets/items_transparent/15_female_black_strappy_flat_sandals.png', name: 'Black Sandals' },
+          ]
+        }
+      ]
+    },
+    {
+      title: 'Work week starter',
+      brief: 'Monday smart casual for office, Tuesday gym in the morning then client lunch, Wednesday casual work from home',
+      days: [
+        {
+          day: 'Monday', occasion: 'Smart casual office',
+          outfit: 'assets/outfits-woman/outfit_02_smart_casual_work%201.png',
+          items: [
+            { img: 'assets/items_transparent/04_female_navy_breton_striped_top.png', name: 'Breton Stripe' },
+            { img: 'assets/items_transparent/08_female_khaki_linen_wide_leg_trousers.png', name: 'Wide Leg Trousers' },
+            { img: 'assets/items_transparent/11_female_white_leather_lowtop_sneakers.png', name: 'White Sneakers' },
+          ]
+        },
+        {
+          day: 'Tuesday', occasion: 'Client lunch',
+          outfit: 'assets/outfits-woman/outfit_03_date_night%201.png',
+          items: [
+            { img: 'assets/items_transparent/33_female_lavender_crop_top.png', name: 'Lavender Crop Top' },
+            { img: 'assets/items_transparent/09_female_straight_cut_black_jeans.png', name: 'Black Jeans' },
+            { img: 'assets/items_transparent/15_female_black_strappy_flat_sandals.png', name: 'Black Sandals' },
+          ]
+        },
+        {
+          day: 'Wednesday', occasion: 'Casual WFH',
+          outfit: 'assets/outfits-woman/outfit_05_weekend_errands%201.png',
+          items: [
+            { img: 'assets/items_transparent/03_female_grey_ribbed_tank_top.png', name: 'Ribbed Tank' },
+            { img: 'assets/items_transparent/07_female_dark_wash_oversized_jeans.png', name: 'Oversized Jeans' },
+            { img: 'assets/items_transparent/35_unisex_white_dad_sneakers.png', name: 'Dad Sneakers' },
+          ]
+        }
+      ]
+    },
+    {
+      title: 'Active weekend',
+      brief: 'Saturday morning run then farmers market, Sunday brunch with friends then afternoon walk',
+      days: [
+        {
+          day: 'Saturday', occasion: 'Run + farmers market',
+          outfit: 'assets/outfits-woman/outfit_06_sporty_casual%201.png',
+          items: [
+            { img: 'assets/items_transparent/01_female_white_crew_neck_tshirt.png', name: 'White Crew Neck' },
+            { img: 'assets/items_transparent/34_female_blue_running_shorts.png', name: 'Running Shorts' },
+            { img: 'assets/items_transparent/35_unisex_white_dad_sneakers.png', name: 'Dad Sneakers' },
+            { img: 'assets/items_transparent/31_unisex_white_windbreaker.png', name: 'Windbreaker' },
+            { img: 'assets/items_transparent/32_unisex_red_hat.png', name: 'Red Cap' },
+          ]
+        },
+        {
+          day: 'Sunday', occasion: 'Brunch + walk',
+          outfit: 'assets/outfits-woman/outfit_09_casual_date_nobg.png',
+          items: [
+            { img: 'assets/items_transparent/04_female_navy_breton_striped_top.png', name: 'Breton Stripe' },
+            { img: 'assets/items_transparent/10_female_polka_dot_skirt.png', name: 'Polka Dot Skirt' },
+            { img: 'assets/items_transparent/13_female_tan_leather_slide_sandals.png', name: 'Tan Sandals' },
+          ]
+        }
+      ]
+    }
+  ];
+
+  let currentPlanIndex = -1;
+
+  // ——— Keyboard ———
+  function showKeyboard() {
+    document.getElementById('keyboard').classList.add('visible');
+    document.getElementById('inspoSection').style.display = 'none';
+    document.getElementById('generateBtn').style.marginBottom = '0';
+  }
+
+  function hideKeyboard() {
+    document.getElementById('keyboard').classList.remove('visible');
+    document.getElementById('inspoSection').style.display = '';
+    document.getElementById('generateBtn').style.marginBottom = '';
+  }
+
+  // ——— Briefs ———
+  function useBrief(el) {
+    document.getElementById('briefInput').value = el.dataset.brief || el.textContent;
+    showKeyboard();
+  }
+
+  // ——— Detail overlay ———
+  let detailView = 'outfits';
+
+  function openDetail(index) {
+    currentPlanIndex = index;
+    detailView = 'outfits';
+    const plan = plans[index];
+    document.getElementById('detailTitle').textContent = plan.title;
+    renderOutfitsTab(plan);
+    renderPackingTab(plan);
+    document.getElementById('tab-outfits').classList.add('active');
+    document.getElementById('tab-packing').classList.remove('active');
+    document.getElementById('detailActions').style.display = '';
+    document.getElementById('detailScroll').scrollTop = 0;
+    document.getElementById('detailOverlay').classList.add('visible');
+  }
+
+  function detailBack() {
+    if (detailView === 'packing') {
+      detailView = 'outfits';
+      document.getElementById('tab-packing').classList.remove('active');
+      document.getElementById('tab-outfits').classList.add('active');
+      document.getElementById('detailActions').style.display = '';
+      document.getElementById('detailTitle').textContent = plans[currentPlanIndex].title;
+      document.getElementById('detailScroll').scrollTop = 0;
+    } else {
+      document.getElementById('detailOverlay').classList.remove('visible');
+    }
+  }
+
+  function showPackingList() {
+    detailView = 'packing';
+    document.getElementById('tab-outfits').classList.remove('active');
+    document.getElementById('tab-packing').classList.add('active');
+    document.getElementById('detailActions').style.display = 'none';
+    document.getElementById('detailTitle').textContent = 'Packing list';
+    document.getElementById('detailScroll').scrollTop = 0;
+  }
+
+  function openTweakSheet() {
+    document.getElementById('tweakInput').value = plans[currentPlanIndex].brief;
+    document.getElementById('tweakBackdrop').classList.add('visible');
+    document.getElementById('tweakSheet').classList.add('visible');
+  }
+
+  function closeTweakSheet() {
+    document.getElementById('tweakBackdrop').classList.remove('visible');
+    document.getElementById('tweakSheet').classList.remove('visible');
+  }
+
+  function submitTweak() {
+    closeTweakSheet();
+    document.getElementById('detailOverlay').classList.remove('visible');
+    document.getElementById('briefInput').value = document.getElementById('tweakInput').value;
+    setTimeout(() => generatePlan(), 400);
+  }
+
+  function renderOutfitsTab(plan) {
+    const el = document.getElementById('tab-outfits');
+    el.innerHTML = plan.days.map(d => `
+      <div class="detail-day">
+        <div class="detail-day-header">
+          <div class="detail-day-label">${d.day}</div>
+          <div class="detail-day-occasion">${d.occasion}</div>
+        </div>
+        <div class="detail-outfit-row">
+          <img class="detail-outfit-photo" src="${d.outfit}">
+          <div class="detail-items-list">
+            ${d.items.map(it => `
+              <div class="detail-item-row">
+                <img class="detail-item-thumb" src="${it.img}">
+                <div class="detail-item-name">${it.name}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderPackingTab(plan) {
+    const seen = new Map();
+    plan.days.forEach(d => {
+      d.items.forEach(it => {
+        if (seen.has(it.name)) {
+          seen.get(it.name).count++;
+          seen.get(it.name).days.push(d.day);
+        } else {
+          seen.set(it.name, { ...it, count: 1, days: [d.day] });
+        }
+      });
+    });
+    const unique = [...seen.values()];
+    const el = document.getElementById('tab-packing');
+    el.innerHTML = `
+      <div class="packing-summary"><span>${unique.length}</span> items across <span>${plan.days.length}</span> days</div>
+      <div class="packing-grid">
+        ${unique.map(it => `
+          <div class="packing-item">
+            <img class="packing-item-img" src="${it.img}">
+            <div class="packing-item-name">${it.name}</div>
+            ${it.count > 1 ? `<div class="packing-item-usage">Worn ${it.count}x</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // ——— Generate ———
+  function generatePlan() {
+    hideKeyboard();
+    const brief = document.getElementById('briefInput').value;
+    if (!brief) {
+      document.getElementById('briefInput').value = plans[0].brief;
+    }
+    document.getElementById('resultBrief').textContent = document.getElementById('briefInput').value;
+    document.getElementById('loading').classList.add('visible');
+    setTimeout(() => {
+      document.getElementById('loading').classList.remove('visible');
+      document.getElementById('inputState').classList.add('hidden');
+      document.getElementById('resultState').classList.add('visible');
+    }, 2200);
+  }
+
+  function editBrief() {
+    document.getElementById('inputState').classList.remove('hidden');
+    document.getElementById('resultState').classList.remove('visible');
+    document.getElementById('mainContent').scrollTop = 0;
+  }
+</script>
+<script>
+(function fitPhone() {
+  const phone = document.querySelector('.phone');
+  function resize() {
+    const sy = (window.innerHeight - 20) / 844;
+    const sx = (window.innerWidth - 20) / 390;
+    const s = Math.min(sy, sx, 1);
+    phone.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', resize);
+  resize();
+})();
+</script>
+
+<script>
+// State initialization from URL params
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  const state = params.get('state');
+  if (state === 'results') {
+    var bi = document.getElementById('briefInput');
+    bi.value = 'Friday in office, Saturday park with friends, Sunday dinner at jazz bar';
+    document.getElementById('resultBrief').textContent = bi.value;
+    document.getElementById('inputState').classList.add('hidden');
+    document.getElementById('resultState').classList.add('visible');
+  } else if (state === 'detail') {
+    openDetail(0);
+  }
+})();
+</script>
+
+</body>
+</html>
+

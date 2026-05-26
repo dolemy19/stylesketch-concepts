@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StyleSketch — Concept 4: Closet Browse</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Caveat:wght@700&display=swap');
+
+    :root {
+      --primary: #D4E672;
+      --dark: #212121;
+      --cream: #F2EFE9;
+      --gray: #6B6B6B;
+      --blue: #007AFF;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #FFFFFF;
+      color: var(--dark);
+      max-width: 100vw;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .page {
+      max-width: 500px;
+      margin: 0 auto;
+      padding-bottom: 40px;
+    }
+
+    /* ───── App Store Header ───── */
+    .app-header {
+      display: flex;
+      align-items: center;
+      padding: 20px 16px 16px;
+      gap: 12px;
+    }
+
+    .app-icon {
+      width: 64px;
+      height: 64px;
+      min-width: 64px;
+      border-radius: 18px;
+      background: var(--cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .app-icon-text {
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      font-size: 11px;
+      color: var(--dark);
+      line-height: 1;
+    }
+
+    .app-icon svg {
+      margin-top: -1px;
+    }
+
+    .app-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .app-name {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+      line-height: 1.2;
+      color: var(--dark);
+    }
+
+    .app-subtitle {
+      font-size: 14px;
+      color: var(--gray);
+      margin-top: 2px;
+    }
+
+    .get-btn {
+      padding: 6px 22px;
+      border-radius: 999px;
+      background: var(--blue);
+      color: #fff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* ───── Metadata Row ───── */
+    .meta-row {
+      padding: 0 16px 0;
+      font-size: 12px;
+      color: var(--gray);
+      line-height: 1.4;
+    }
+
+    /* ───── Tagline ───── */
+    .tagline {
+      padding-top: 20px;
+      padding-left: 16px;
+      padding-right: 16px;
+      padding-bottom: 0;
+    }
+
+    .tagline h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--dark);
+      line-height: 1.3;
+    }
+
+    /* ───── Screenshot Carousel ───── */
+    .carousel {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x mandatory;
+      padding: 20px 16px;
+      scrollbar-width: none;
+    }
+
+    .carousel::-webkit-scrollbar {
+      display: none;
+    }
+
+    .screenshot-wrapper {
+      width: 220px;
+      min-width: 220px;
+      height: 450px;
+      border-radius: 28px;
+      overflow: hidden;
+      scroll-snap-align: center;
+      flex-shrink: 0;
+      position: relative;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+
+    .screenshot-wrapper iframe {
+      width: 390px;
+      height: 844px;
+      border: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform: scale(0.564);
+      transform-origin: top left;
+      pointer-events: none;
+    }
+
+    .screenshot-wrapper img.screenshot-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    .screenshot-headline {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.3) 50%, transparent 100%);
+      padding: 40px 14px 14px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      line-height: 1.3;
+      z-index: 1;
+    }
+
+    /* ───── Description ───── */
+    .description {
+      padding: 0 16px 20px;
+    }
+
+    .description h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--dark);
+      margin-bottom: 8px;
+    }
+
+    .description p {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--dark);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <!-- ════════ APP HEADER ════════ -->
+    <div class="app-header">
+      <div class="app-icon">
+        <span class="app-icon-text">StyleSketch</span>
+        <svg width="40" height="8" viewBox="0 0 40 8" fill="none">
+          <path d="M2 5C7 2 11 7 16 4C21 1 25 7 30 4C35 1 38 6 38 4" stroke="#D4E672" stroke-width="2" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+      <div class="app-info">
+        <div class="app-name">StyleSketch</div>
+        <div class="app-subtitle">Unlock Your Wardrobe</div>
+      </div>
+      <button class="get-btn">GET</button>
+    </div>
+
+    <!-- ════════ METADATA ROW ════════ -->
+    <div class="meta-row">
+      4.8 &#9733;&nbsp; 2.1K Ratings&nbsp; &bull;&nbsp; 4+&nbsp; &bull;&nbsp; Lifestyle
+    </div>
+
+    <!-- ════════ TAGLINE ════════ -->
+    <div class="tagline">
+      <h2>Your best outfits are already in your closet.</h2>
+    </div>
+
+    <!-- ════════ SCREENSHOT CAROUSEL ════════ -->
+    <div class="carousel">
+
+      <!-- Screenshot 1: Iframe — default wardrobe -->
+      <div class="screenshot-wrapper">
+        <iframe src="04_closet_browse.html" loading="lazy"></iframe>
+        <div class="screenshot-headline">Browse everything you own</div>
+      </div>
+
+      <!-- Screenshot 3: Iframe — result -->
+      <div class="screenshot-wrapper">
+        <iframe src="04_closet_browse.html?state=result" loading="lazy"></iframe>
+        <div class="screenshot-headline">Built around your picks</div>
+      </div>
+
+      <!-- Screenshot 4: Iframe — outfits -->
+      <div class="screenshot-wrapper">
+        <iframe src="04_closet_browse.html?state=outfits" loading="lazy"></iframe>
+        <div class="screenshot-headline">All your generated looks</div>
+      </div>
+
+    </div>
+
+    <!-- ════════ DESCRIPTION ════════ -->
+    <div class="description">
+      <h3>Description</h3>
+      <p>See everything you own in one place. Tap that jacket you love, tell it the occasion, and StyleSketch builds a complete outfit around it. Rediscover forgotten pieces. Find combinations you'd never think of. The best outfit you'll wear tomorrow is already in your closet.</p>
+    </div>
+
+  </div>
+<script>
+(function() {
+  var carousel = document.querySelector('.carousel');
+  if (!carousel) return;
+  var isDown = false, startX, scrollLeft;
+  carousel.style.cursor = 'grab';
+  carousel.addEventListener('mousedown', function(e) {
+    isDown = true;
+    carousel.style.cursor = 'grabbing';
+    startX = e.pageX - carousel.offsetLeft;
+    scrollLeft = carousel.scrollLeft;
+    e.preventDefault();
+  });
+  carousel.addEventListener('mouseleave', function() {
+    isDown = false;
+    carousel.style.cursor = 'grab';
+  });
+  carousel.addEventListener('mouseup', function() {
+    isDown = false;
+    carousel.style.cursor = 'grab';
+  });
+  carousel.addEventListener('mousemove', function(e) {
+    if (!isDown) return;
+    e.preventDefault();
+    var x = e.pageX - carousel.offsetLeft;
+    var walk = (x - startX) * 1.5;
+    carousel.scrollLeft = scrollLeft - walk;
+  });
+})();
+</script>
+</body>
+</html>

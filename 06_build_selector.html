@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StyleSketch — Build Selector</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #D4E672;
+    --secondary: #212121;
+    --tertiary: #F2EFE9;
+    --neutral: #6B6B6B;
+    --bg: #FAFAF7;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: #e0e0e0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    overflow: hidden;
+  }
+  .phone {
+    width: 390px;
+    height: 844px;
+    transform-origin: center center;
+    background: var(--bg);
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.15);
+    display: flex;
+    flex-direction: column;
+  }
+  .status-bar {
+    height: 54px;
+    padding: 14px 28px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .status-icons span { font-size: 12px; }
+
+  .content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 0 24px;
+    overflow: hidden;
+  }
+
+  .header-section {
+    padding: 24px 0 0;
+    flex-shrink: 0;
+  }
+  .page-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--secondary);
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  .page-subtitle {
+    font-size: 14px;
+    color: var(--neutral);
+    line-height: 1.4;
+    margin-bottom: 28px;
+  }
+
+  /* Build grid */
+  .build-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    justify-content: center;
+  }
+  .build-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .build-card {
+    width: 108px;
+    background: var(--tertiary);
+    border-radius: 18px;
+    padding: 14px 8px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 2.5px solid transparent;
+    position: relative;
+  }
+  .build-card:active { transform: scale(0.96); }
+  .build-card.selected {
+    border-color: var(--primary);
+    background: #f5f8e8;
+  }
+  .build-check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    background: var(--primary);
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .build-check svg {
+    width: 12px;
+    height: 12px;
+    stroke: var(--secondary);
+    stroke-width: 3;
+    fill: none;
+  }
+  .build-card.selected .build-check { display: flex; }
+  .build-silhouette {
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+  .build-silhouette svg {
+    height: 110px;
+    fill: #B8B2A8;
+  }
+  .build-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--secondary);
+    text-align: center;
+  }
+
+  /* CTA */
+  .cta-section {
+    padding: 16px 0 40px;
+    flex-shrink: 0;
+  }
+  .continue-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--primary);
+    border: none;
+    border-radius: 28px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .continue-btn.enabled {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .continue-btn.enabled:active { transform: scale(0.97); }
+  .skip-btn {
+    display: block;
+    margin: 12px auto 0;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--neutral);
+    cursor: pointer;
+  }
+
+  /* Confirmation overlay */
+  .confirm-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--bg);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .confirm-overlay.visible { opacity: 1; pointer-events: all; }
+  .confirm-check {
+    width: 64px; height: 64px;
+    background: var(--primary);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    transform: scale(0);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .confirm-overlay.visible .confirm-check { transform: scale(1); }
+  .confirm-check svg {
+    width: 28px; height: 28px;
+    stroke: var(--secondary);
+    stroke-width: 2.5;
+    fill: none;
+  }
+  .confirm-text {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--secondary);
+    margin-bottom: 4px;
+  }
+  .confirm-sub {
+    font-size: 14px;
+    color: var(--neutral);
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="status-bar">
+    <span>9:41</span>
+    <div class="status-icons"><span>●●●●</span><span>WiFi</span><span>100%</span></div>
+  </div>
+
+  <div class="content">
+    <div class="header-section">
+      <div class="page-title">Which build is closest to yours?</div>
+      <div class="page-subtitle">Helps us style outfits for your shape</div>
+    </div>
+
+    <div class="build-grid">
+      <!-- Row 1: 3 cards -->
+      <div class="build-row">
+        <div class="build-card" onclick="selectBuild(this)" data-build="lean">
+          <div class="build-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></div>
+          <div class="build-silhouette">
+            <svg viewBox="0 0 60 130">
+              <!-- Lean: narrow shoulders, narrow hips, straight -->
+              <ellipse cx="30" cy="12" rx="9" ry="11"/>
+              <path d="M25 22 C25 22, 22 28, 22 40 L22 55 C22 60, 22 70, 23 80 L21 115 C21 118, 24 120, 26 120 L28 120 C29 120, 30 118, 30 115 L30 82 L30 115 C30 118, 31 120, 32 120 L34 120 C36 120, 39 118, 39 115 L37 80 C38 70, 38 60, 38 55 L38 40 C38 28, 35 22, 35 22 Z"/>
+              <!-- Arms -->
+              <path d="M22 30 C18 35, 16 50, 17 60" stroke="#B8B2A8" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <path d="M38 30 C42 35, 44 50, 43 60" stroke="#B8B2A8" stroke-width="4" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="build-label">Lean</div>
+        </div>
+
+        <div class="build-card" onclick="selectBuild(this)" data-build="athletic">
+          <div class="build-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></div>
+          <div class="build-silhouette">
+            <svg viewBox="0 0 70 130">
+              <!-- Athletic: broader shoulders, defined waist, moderate hips -->
+              <ellipse cx="35" cy="12" rx="9.5" ry="11"/>
+              <path d="M27 22 C27 22, 18 28, 18 38 L19 48 C20 52, 23 56, 25 58 L25 80 L22 115 C22 118, 25 120, 27 120 L30 120 C31 120, 32 118, 32 115 L33 82 L35 82 L37 82 L38 115 C38 118, 39 120, 40 120 L43 120 C45 120, 48 118, 48 115 L45 80 L45 58 C47 56, 50 52, 51 48 L52 38 C52 28, 43 22, 43 22 Z"/>
+              <!-- Arms -->
+              <path d="M19 32 C14 38, 12 52, 13 62" stroke="#B8B2A8" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+              <path d="M51 32 C56 38, 58 52, 57 62" stroke="#B8B2A8" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="build-label">Athletic</div>
+        </div>
+
+        <div class="build-card" onclick="selectBuild(this)" data-build="balanced">
+          <div class="build-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></div>
+          <div class="build-silhouette">
+            <svg viewBox="0 0 66 130">
+              <!-- Balanced: even shoulders and hips, moderate -->
+              <ellipse cx="33" cy="12" rx="9.5" ry="11"/>
+              <path d="M26 22 C26 22, 21 28, 20 38 L20 50 C20 55, 22 60, 23 62 L23 80 L20 115 C20 118, 23 120, 25 120 L28 120 C29 120, 30 118, 30 115 L32 82 L34 82 L36 115 C36 118, 37 120, 38 120 L41 120 C43 120, 46 118, 46 115 L43 80 L43 62 C44 60, 46 55, 46 50 L46 38 C45 28, 40 22, 40 22 Z"/>
+              <!-- Arms -->
+              <path d="M20 32 C16 38, 14 50, 15 60" stroke="#B8B2A8" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <path d="M46 32 C50 38, 52 50, 51 60" stroke="#B8B2A8" stroke-width="4" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="build-label">Balanced</div>
+        </div>
+      </div>
+
+      <!-- Row 2: 2 cards centered -->
+      <div class="build-row">
+        <div class="build-card" onclick="selectBuild(this)" data-build="curvy">
+          <div class="build-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></div>
+          <div class="build-silhouette">
+            <svg viewBox="0 0 70 130">
+              <!-- Curvy: defined waist, fuller hips and bust, hourglass -->
+              <ellipse cx="35" cy="12" rx="9.5" ry="11"/>
+              <path d="M27 22 C27 22, 20 28, 19 36 L19 42 C20 46, 25 52, 27 54 C25 58, 22 64, 21 70 L21 80 L19 115 C19 118, 22 120, 24 120 L28 120 C29 120, 30 118, 30 115 L32 82 L35 82 L38 82 L40 115 C40 118, 41 120, 42 120 L46 120 C48 120, 51 118, 51 115 L49 80 L49 70 C48 64, 45 58, 43 54 C45 52, 50 46, 51 42 L51 36 C50 28, 43 22, 43 22 Z"/>
+              <!-- Arms -->
+              <path d="M19 32 C15 38, 13 50, 14 60" stroke="#B8B2A8" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <path d="M51 32 C55 38, 57 50, 56 60" stroke="#B8B2A8" stroke-width="4" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="build-label">Curvy</div>
+        </div>
+
+        <div class="build-card" onclick="selectBuild(this)" data-build="full">
+          <div class="build-check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></div>
+          <div class="build-silhouette">
+            <svg viewBox="0 0 76 130">
+              <!-- Full: wider throughout, soft rounded proportions -->
+              <ellipse cx="38" cy="12" rx="10" ry="11"/>
+              <path d="M29 22 C29 22, 20 28, 18 38 L17 50 C17 56, 18 62, 19 66 L19 80 L17 115 C17 118, 20 120, 22 120 L27 120 C28 120, 29 118, 29 115 L32 82 L35 82 L41 82 L44 82 L47 115 C47 118, 48 120, 49 120 L54 120 C56 120, 59 118, 59 115 L57 80 L57 66 C58 62, 59 56, 59 50 L58 38 C56 28, 47 22, 47 22 Z"/>
+              <!-- Arms -->
+              <path d="M18 32 C13 38, 10 52, 11 62" stroke="#B8B2A8" stroke-width="5" fill="none" stroke-linecap="round"/>
+              <path d="M58 32 C63 38, 66 52, 65 62" stroke="#B8B2A8" stroke-width="5" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="build-label">Full</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-section">
+      <button class="continue-btn" id="continueBtn" onclick="confirmBuild()">Continue</button>
+      <button class="skip-btn">Skip for now</button>
+    </div>
+  </div>
+
+  <!-- Confirmation -->
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-check">
+      <svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>
+    </div>
+    <div class="confirm-text" id="confirmText">Got it!</div>
+    <div class="confirm-sub">We'll style outfits for your shape</div>
+  </div>
+</div>
+
+<script>
+  let selectedCard = null;
+
+  function selectBuild(card) {
+    if (selectedCard === card) {
+      card.classList.remove('selected');
+      selectedCard = null;
+      document.getElementById('continueBtn').classList.remove('enabled');
+      return;
+    }
+    if (selectedCard) selectedCard.classList.remove('selected');
+    card.classList.add('selected');
+    selectedCard = card;
+    document.getElementById('continueBtn').classList.add('enabled');
+  }
+
+  function confirmBuild() {
+    if (!selectedCard) return;
+    const build = selectedCard.dataset.build;
+    const label = selectedCard.querySelector('.build-label').textContent;
+    document.getElementById('confirmText').textContent = label + ' — got it!';
+    document.getElementById('confirmOverlay').classList.add('visible');
+  }
+</script>
+
+</body>
+</html>

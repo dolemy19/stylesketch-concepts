@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StyleSketch — Closet Browse</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #D4E672;
+    --secondary: #212121;
+    --tertiary: #F2EFE9;
+    --neutral: #6B6B6B;
+    --bg: #EDEBE6;
+    --phone-h: 844px;
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: #e0e0e0;
+    display: flex; justify-content: center; align-items: center; min-height: 100vh;
+    margin: 0; overflow: hidden;
+  }
+  .phone {
+    width: 390px; height: var(--phone-h); background: var(--bg);
+    border-radius: 44px; overflow: hidden; position: relative;
+    transform-origin: center center;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.15);
+    display: flex; flex-direction: column;
+  }
+  .status-bar {
+    height: 54px; padding: 14px 28px 0;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 14px; font-weight: 600; flex-shrink: 0;
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .status-icons span { font-size: 12px; }
+
+  .header {
+    padding: 16px 24px 0;
+    display: flex; justify-content: space-between; align-items: center; flex-shrink: 0;
+  }
+  .logo { font-size: 28px; font-weight: 700; color: var(--secondary); }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+  .weather-badge {
+    display: flex; align-items: center; gap: 5px;
+    background: var(--tertiary); border-radius: 16px; padding: 6px 12px;
+  }
+  .weather-badge-icon { font-size: 16px; }
+  .weather-badge-temp { font-size: 13px; font-weight: 600; color: var(--secondary); }
+  .add-btn {
+    width: 36px; height: 36px; background: var(--secondary);
+    border: none; border-radius: 50%; color: white; font-size: 20px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+
+  /* Nav toggle */
+  .nav-toggle {
+    display: flex; background: white; border-radius: 14px;
+    padding: 3px; margin: 14px 24px 0; gap: 2px; flex-shrink: 0;
+  }
+  .nav-btn {
+    flex: 1; padding: 8px 0; text-align: center;
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    color: var(--neutral); border: none; background: none;
+    border-radius: 11px; cursor: pointer; transition: all 0.2s;
+  }
+  .nav-btn.active { background: var(--secondary); color: white; }
+
+  .content {
+    flex: 1; overflow-y: auto; padding: 10px 0 0;
+    -ms-overflow-style: none; scrollbar-width: none;
+  }
+  .content::-webkit-scrollbar { display: none; }
+
+  /* Tab panels */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Wardrobe toolbar */
+  .wardrobe-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 24px 2px;
+  }
+  .wardrobe-count {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--neutral);
+  }
+  .wardrobe-count span {
+    color: var(--secondary);
+  }
+  .toolbar-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .toolbar-btn {
+    width: 32px; height: 32px;
+    background: white;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s;
+  }
+  .toolbar-btn:active { transform: scale(0.92); }
+  .toolbar-btn svg {
+    width: 16px; height: 16px;
+    stroke: var(--secondary);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Category section */
+  .category-section { margin-bottom: 0; }
+
+  /* H-scroll row — 3 rows fit above input card
+     Budget: 844 - 54(status) - 52(header) - 49(nav) - 10(content pad) - 8(gaps) - 100(card+bottom) = ~571
+     Per row: ~190px */
+  .items-hscroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    height: 160px;
+    cursor: grab;
+    user-select: none;
+  }
+  .items-hscroll.dragging {
+    cursor: grabbing;
+    scroll-behavior: auto;
+  }
+  .items-hscroll::-webkit-scrollbar { display: none; }
+  .items-track {
+    display: flex;
+    gap: 4px;
+    height: 100%;
+    align-items: center;
+  }
+  .item-cell {
+    flex-shrink: 0;
+    width: 110px;
+    height: 156px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 14px;
+  }
+  .item-cell.tapping { transform: scale(0.96); }
+  .item-cell img {
+    width: 100%; height: 100%; object-fit: contain;
+    pointer-events: none;
+    position: relative;
+    z-index: 1;
+  }
+  /* Selection: white fill behind image */
+  .item-cell.selected::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 14px;
+    z-index: 0;
+  }
+  .item-check {
+    position: absolute; top: 8px; right: 8px;
+    width: 24px; height: 24px; background: var(--primary);
+    border-radius: 50%; display: none;
+    align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: var(--secondary);
+    z-index: 3;
+  }
+  .item-cell.selected .item-check { display: flex; }
+
+  /* ——— Outfits tab: grid ——— */
+  .outfit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    padding: 12px 20px;
+  }
+  .outfit-card {
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .outfit-card:active { transform: scale(0.97); }
+  .outfit-card img {
+    width: 100%;
+    aspect-ratio: 3/4;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* ——— Floating input card ——— */
+  .input-card {
+    position: absolute;
+    bottom: 34px; left: 20px; right: 20px;
+    background: white;
+    border-radius: 22px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(var(--phone-h) * 0.30);
+    transition: bottom 0.3s;
+  }
+  .input-card-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 14px 0;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .input-card-scroll::-webkit-scrollbar { display: none; }
+  .selected-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .selected-chips:empty { display: none; }
+  .sel-chip {
+    display: flex; align-items: center; gap: 5px;
+    background: var(--tertiary); border-radius: 12px;
+    padding: 4px 10px 4px 4px;
+    font-size: 11px; font-weight: 500; color: var(--secondary);
+  }
+  .sel-chip img {
+    width: 28px; height: 34px; object-fit: contain; border-radius: 6px;
+  }
+  .sel-chip-x {
+    background: none; border: none; font-size: 11px; color: var(--neutral);
+    cursor: pointer; padding: 0 0 0 2px; font-family: inherit;
+  }
+  .input-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 0 0 14px;
+  }
+  .input-row.centered {
+    align-items: center;
+  }
+  .brief-input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--secondary);
+    outline: none;
+    resize: none;
+    line-height: 1.4;
+    min-height: 22px;
+    max-height: calc(var(--phone-h) * 0.20);
+    overflow-y: auto;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .brief-input::-webkit-scrollbar { display: none; }
+  .brief-input::placeholder { color: var(--neutral); }
+  .gen-icon-btn {
+    width: 36px; height: 36px;
+    background: var(--primary);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.15s;
+  }
+  .gen-icon-btn:active { transform: scale(0.92); }
+  .gen-icon-btn svg { width: 16px; height: 16px; }
+
+  /* Keyboard */
+  .keyboard {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 260px; background: #d1d3d9; z-index: 40;
+    transform: translateY(100%); transition: transform 0.3s ease;
+    display: flex; flex-direction: column; padding: 8px 4px; gap: 6px;
+  }
+  .keyboard.visible { transform: translateY(0); }
+  .kb-row { display: flex; justify-content: center; gap: 5px; }
+  .kb-key {
+    min-width: 32px; height: 40px; background: white; border: none;
+    border-radius: 6px; font-family: inherit; font-size: 16px; color: #333;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 0 #999;
+  }
+  .kb-key.wide { min-width: 50px; font-size: 12px; background: #adb3bc; color: white; }
+  .kb-key.space { flex: 1; max-width: 180px; font-size: 13px; }
+  .kb-key.done {
+    min-width: 60px; font-size: 13px; font-weight: 600;
+    background: var(--primary); color: var(--secondary);
+  }
+
+  /* Loading */
+  .loading-screen {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--bg); z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .loading-screen.visible { opacity: 1; pointer-events: all; }
+  .toss-area { width: 300px; height: 300px; position: relative; }
+  .toss-item {
+    position: absolute; width: 68px; height: 84px; border-radius: 12px; overflow: hidden;
+    top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0); opacity: 0;
+  }
+  .toss-item img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+  .toss-item.tossing { transition: all 0.7s cubic-bezier(0.25,0.46,0.45,0.94); opacity: 1; }
+  .toss-item.tossed { transition: all 0.5s ease-out; opacity: 0; }
+  .loading-label { margin-top: 24px; font-size: 15px; color: var(--neutral); }
+  .loading-dots::after { content: ''; animation: dots 1.5s steps(4) infinite; }
+  @keyframes dots { 0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%{content:'...'} }
+
+  /* Result */
+  .result-overlay {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--bg); z-index: 45;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .result-overlay.visible { opacity: 1; pointer-events: all; }
+  .result-header {
+    padding: 68px 24px 14px; display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+  }
+  .back-btn {
+    width: 36px; height: 36px; background: white; border: none; border-radius: 50%;
+    font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .result-title { font-size: 18px; font-weight: 600; color: var(--secondary); }
+  .result-content { flex: 1; overflow-y: auto; padding: 0 24px 24px; }
+  .result-selected-label {
+    font-size: 12px; font-weight: 600; color: var(--neutral);
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;
+  }
+  .result-selected-items { display: flex; gap: 8px; margin-bottom: 8px; }
+  .result-selected-item {
+    width: 64px; height: 80px; border-radius: 10px; overflow: hidden;
+    border: 2px solid var(--primary);
+  }
+  .result-selected-item img { width: 100%; height: 100%; object-fit: contain; }
+  .result-prompt-text {
+    font-size: 13px; color: var(--neutral); margin-bottom: 20px; font-style: italic;
+  }
+  .outfit-result {
+    width: 100%; aspect-ratio: 3/4; border-radius: 20px;
+    margin-bottom: 20px; overflow: hidden;
+  }
+  .outfit-result img { width: 100%; height: 100%; object-fit: cover; }
+  .result-actions { display: flex; gap: 10px; }
+  .action-btn {
+    flex: 1; padding: 14px; border-radius: 24px; border: none;
+    font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .action-btn:active { transform: scale(0.97); }
+  .action-btn.primary { background: var(--primary); color: var(--secondary); }
+  .action-btn.outlined { background: transparent; border: 1.5px solid #ddd; color: var(--secondary); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status-bar">
+    <span>9:41</span>
+    <div class="status-icons"><span>●●●●</span><span>WiFi</span><span>100%</span></div>
+  </div>
+  <div class="header">
+    <div class="logo">StyleSketch</div>
+    <div class="header-right">
+      <div class="weather-badge"><span class="weather-badge-icon">⛅</span><span class="weather-badge-temp">31°C</span></div>
+    </div>
+  </div>
+
+  <div class="nav-toggle">
+    <button class="nav-btn active" onclick="switchNav('wardrobe', this)">Wardrobe</button>
+    <button class="nav-btn" onclick="switchNav('outfits', this)">Outfits</button>
+    <button class="nav-btn" onclick="switchNav('account', this)">Account</button>
+  </div>
+
+  <div class="content">
+    <!-- WARDROBE TAB -->
+    <div class="tab-panel active" id="panel-wardrobe">
+      <div class="wardrobe-toolbar">
+        <div class="wardrobe-count"><span id="itemCount">0</span> items</div>
+        <div class="toolbar-actions">
+          <button class="toolbar-btn" title="Search">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l4.5 4.5"/></svg>
+          </button>
+          <button class="toolbar-btn" title="Add item">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="category-section">
+        <div class="items-hscroll">
+          <div class="items-track" id="track-tops"></div>
+        </div>
+      </div>
+      <div class="category-section">
+        <div class="items-hscroll">
+          <div class="items-track" id="track-bottoms"></div>
+        </div>
+      </div>
+      <div class="category-section">
+        <div class="items-hscroll">
+          <div class="items-track" id="track-shoes"></div>
+        </div>
+      </div>
+      <div class="category-section">
+        <div class="items-hscroll">
+          <div class="items-track" id="track-extras"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OUTFITS TAB -->
+    <div class="tab-panel" id="panel-outfits">
+      <div class="outfit-grid" id="outfitGrid"></div>
+    </div>
+
+    <!-- ACCOUNT TAB -->
+    <div class="tab-panel" id="panel-account">
+      <div style="padding: 40px 24px; text-align: center; color: var(--neutral); font-size: 14px;">Account settings coming soon</div>
+    </div>
+  </div>
+
+  <!-- Floating input card -->
+  <div class="input-card" id="inputCard">
+    <div class="input-card-scroll">
+      <div class="selected-chips" id="selectedChips"></div>
+      <div class="input-row">
+        <textarea class="brief-input" id="briefInput" rows="1" placeholder="style this tee for museum date" onclick="activateInput()"></textarea>
+        <button class="gen-icon-btn" onclick="generate()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#212121" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard -->
+  <div class="keyboard" id="keyboard">
+    <div class="kb-row">
+      <button class="kb-key">q</button><button class="kb-key">w</button><button class="kb-key">e</button>
+      <button class="kb-key">r</button><button class="kb-key">t</button><button class="kb-key">y</button>
+      <button class="kb-key">u</button><button class="kb-key">i</button><button class="kb-key">o</button>
+      <button class="kb-key">p</button>
+    </div>
+    <div class="kb-row">
+      <button class="kb-key">a</button><button class="kb-key">s</button><button class="kb-key">d</button>
+      <button class="kb-key">f</button><button class="kb-key">g</button><button class="kb-key">h</button>
+      <button class="kb-key">j</button><button class="kb-key">k</button><button class="kb-key">l</button>
+    </div>
+    <div class="kb-row">
+      <button class="kb-key wide">⇧</button>
+      <button class="kb-key">z</button><button class="kb-key">x</button><button class="kb-key">c</button>
+      <button class="kb-key">v</button><button class="kb-key">b</button><button class="kb-key">n</button>
+      <button class="kb-key">m</button>
+      <button class="kb-key wide">⌫</button>
+    </div>
+    <div class="kb-row">
+      <button class="kb-key wide">123</button>
+      <button class="kb-key space">space</button>
+      <button class="kb-key done" onclick="dismissKeyboard()">Done</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-screen" id="loading">
+    <div class="toss-area">
+      <div class="toss-item" data-x="-110" data-y="-80"><img src="assets/items_sticker/33_female_lavender_crop_top.png"></div>
+      <div class="toss-item" data-x="100" data-y="-60"><img src="assets/items_sticker/08_female_khaki_linen_wide_leg_trousers.png"></div>
+      <div class="toss-item" data-x="-90" data-y="70"><img src="assets/items_sticker/11_female_white_leather_lowtop_sneakers.png"></div>
+      <div class="toss-item" data-x="120" data-y="80"><img src="assets/items_sticker/02_female_black_fitted_crew_neck_tshirt.png"></div>
+      <div class="toss-item" data-x="-120" data-y="10"><img src="assets/items_sticker/10_female_polka_dot_skirt.png"></div>
+      <div class="toss-item" data-x="80" data-y="-100"><img src="assets/items_sticker/04_female_navy_breton_striped_top.png"></div>
+      <div class="toss-item" data-x="-60" data-y="-110"><img src="assets/items_sticker/09_female_straight_cut_black_jeans.png"></div>
+      <div class="toss-item" data-x="110" data-y="30"><img src="assets/items_sticker/13_female_tan_leather_slide_sandals.png"></div>
+    </div>
+    <div class="loading-label">Building your outfit<span class="loading-dots"></span></div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-overlay" id="result">
+    <div class="result-header">
+      <button class="back-btn" onclick="closeResult()">←</button>
+      <span class="result-title">Your outfit</span>
+    </div>
+    <div class="result-content">
+      <div class="result-selected-label">Built around</div>
+      <div class="result-selected-items" id="resultItems"></div>
+      <div class="result-prompt-text" id="resultPrompt"></div>
+      <div class="outfit-result"><img src="assets/outfits-woman/outfit_05_weekend_errands%201.png" alt="Generated outfit"></div>
+      <div class="result-actions">
+        <button class="action-btn outlined" onclick="closeResult()">Back</button>
+        <button class="action-btn primary">Save look</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const categories = {
+    tops: [
+      { img: 'assets/items_sticker/01_female_white_crew_neck_tshirt.png', name: 'White Crew Neck' },
+      { img: 'assets/items_sticker/02_female_black_fitted_crew_neck_tshirt.png', name: 'Black Fitted Tee' },
+      { img: 'assets/items_sticker/03_female_grey_ribbed_tank_top.png', name: 'Ribbed Tank' },
+      { img: 'assets/items_sticker/04_female_navy_breton_striped_top.png', name: 'Breton Stripe' },
+      { img: 'assets/items_sticker/05_female_white_linen_button_down_shirt.png', name: 'Linen Button Down' },
+      { img: 'assets/items_sticker/33_female_lavender_crop_top.png', name: 'Lavender Crop Top' },
+    ],
+    bottoms: [
+      { img: 'assets/items_sticker/06_female_denim_jorts.png', name: 'Denim Jorts' },
+      { img: 'assets/items_sticker/07_female_dark_wash_oversized_jeans.png', name: 'Oversized Jeans' },
+      { img: 'assets/items_sticker/08_female_khaki_linen_wide_leg_trousers.png', name: 'Linen Trousers' },
+      { img: 'assets/items_sticker/09_female_straight_cut_black_jeans.png', name: 'Black Jeans' },
+      { img: 'assets/items_sticker/10_female_polka_dot_skirt.png', name: 'Polka Dot Skirt' },
+      { img: 'assets/items_sticker/34_female_blue_running_shorts.png', name: 'Running Shorts' },
+    ],
+    shoes: [
+      { img: 'assets/items_sticker/11_female_white_leather_lowtop_sneakers.png', name: 'White Sneakers' },
+      { img: 'assets/items_sticker/12_female_black_rubber_flip_flops.png', name: 'Flip Flops' },
+      { img: 'assets/items_sticker/13_female_tan_leather_slide_sandals.png', name: 'Tan Sandals' },
+      { img: 'assets/items_sticker/14_female_white_platform_crocs.png', name: 'Platform Crocs' },
+      { img: 'assets/items_sticker/15_female_black_strappy_flat_sandals.png', name: 'Black Sandals' },
+      { img: 'assets/items_sticker/35_unisex_white_dad_sneakers.png', name: 'Dad Sneakers' },
+    ],
+    extras: [
+      { img: 'assets/items_sticker/31_unisex_white_windbreaker.png', name: 'Windbreaker' },
+      { img: 'assets/items_sticker/32_unisex_red_hat.png', name: 'Red Cap' },
+    ],
+  };
+
+  const outfitImages = [
+    'assets/outfits-woman/outfit_01_casual_coffee%201.png',
+    'assets/outfits-woman/outfit_02_smart_casual_work%201.png',
+    'assets/outfits-woman/outfit_03_date_night%201.png',
+    'assets/outfits-woman/outfit_04_hangout_friends%201.png',
+    'assets/outfits-woman/outfit_05_weekend_errands%201.png',
+    'assets/outfits-woman/outfit_06_sporty_casual%201.png',
+    'assets/outfits-woman/outfit_07_street.png',
+    'assets/outfits-woman/outfit_07_brunch_chic_nobg.png',
+    'assets/outfits-woman/outfit_09_casual_date_nobg.png',
+    'assets/outfits-woman/outfit_11_summer_errand_nobg.png',
+    'assets/outfits-woman/outfit_12_layered_street_nobg.png',
+  ];
+
+  const placeholders = {
+    0: 'describe an outfit...',
+    1: {
+      'White Crew Neck': 'style this tee for museum date',
+      'Black Fitted Tee': 'style this top for rooftop drinks',
+      'Ribbed Tank': 'style this tank for farmers market',
+      'Breton Stripe': 'style this top for coastal brunch',
+      'Linen Button Down': 'style this shirt for gallery opening',
+      'Lavender Crop Top': 'style this top for weekend picnic',
+      'Denim Jorts': 'style these shorts for beach day',
+      'Oversized Jeans': 'style these jeans for coffee run',
+      'Linen Trousers': 'style these trousers for office friday',
+      'Black Jeans': 'style these jeans for dinner out',
+      'Polka Dot Skirt': 'style this skirt for garden party',
+      'Running Shorts': 'style these shorts for park hangout',
+      'White Sneakers': 'build an outfit around these sneakers',
+      'Flip Flops': 'build a beach outfit with these',
+      'Tan Sandals': 'style these sandals for summer evening',
+      'Platform Crocs': 'build a casual outfit with these',
+      'Black Sandals': 'style these sandals for date night',
+      'Dad Sneakers': 'build a streetwear look with these',
+      'Windbreaker': 'style this jacket for rainy day',
+      'Red Cap': 'build a sporty outfit with this cap',
+    },
+    multi: 'what goes with this?',
+  };
+
+  // ——— Build wardrobe rows ———
+  const selected = new Map();
+  const DRAG_THRESHOLD = 6;
+
+  function buildCategoryRow(trackId, items) {
+    const track = document.getElementById(trackId);
+    items.forEach(item => {
+      const cell = document.createElement('div');
+      cell.className = 'item-cell';
+      cell.dataset.img = item.img;
+      cell.dataset.name = item.name;
+      cell.innerHTML = `<div class="item-check">✓</div><img src="${item.img}" alt="${item.name}">`;
+      track.appendChild(cell);
+    });
+    const scroller = track.parentElement;
+    initDragScroll(scroller);
+    requestAnimationFrame(() => { scroller.scrollLeft = 20; });
+  }
+
+  function initDragScroll(scroller) {
+    let startX, scrollStart, dragged, tappedCell;
+
+    function onDown(e) {
+      const pt = e.touches ? e.touches[0] : e;
+      startX = pt.clientX;
+      scrollStart = scroller.scrollLeft;
+      dragged = false;
+      tappedCell = pt.target.closest('.item-cell');
+      if (tappedCell) tappedCell.classList.add('tapping');
+      scroller.classList.add('dragging');
+      document.addEventListener(e.touches ? 'touchmove' : 'mousemove', onMove, { passive: false });
+      document.addEventListener(e.touches ? 'touchend' : 'mouseup', onUp, { once: true });
+    }
+
+    function onMove(e) {
+      const pt = e.touches ? e.touches[0] : e;
+      const dx = pt.clientX - startX;
+      if (Math.abs(dx) > DRAG_THRESHOLD) {
+        dragged = true;
+        if (tappedCell) tappedCell.classList.remove('tapping');
+      }
+      if (dragged) {
+        e.preventDefault();
+        scroller.scrollLeft = scrollStart - dx;
+      }
+    }
+
+    function onUp() {
+      scroller.classList.remove('dragging');
+      if (tappedCell) tappedCell.classList.remove('tapping');
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('touchmove', onMove);
+      if (!dragged && tappedCell) toggleSelect(tappedCell);
+    }
+
+    scroller.addEventListener('mousedown', onDown);
+    scroller.addEventListener('touchstart', onDown, { passive: true });
+  }
+
+  buildCategoryRow('track-tops', categories.tops);
+  buildCategoryRow('track-bottoms', categories.bottoms);
+  buildCategoryRow('track-shoes', categories.shoes);
+  buildCategoryRow('track-extras', categories.extras);
+
+  const totalItems = Object.values(categories).reduce((sum, arr) => sum + arr.length, 0);
+  document.getElementById('itemCount').textContent = totalItems;
+
+  // Default: select Black Fitted Tee (2nd item — fully visible on load)
+  const defaultCell = document.querySelectorAll('#track-tops .item-cell')[1];
+  if (defaultCell) {
+    defaultCell.classList.add('selected');
+    selected.set(defaultCell, { img: defaultCell.dataset.img, name: defaultCell.dataset.name });
+    updateInputCard();
+  }
+
+  // ——— Build outfit grid ———
+  (function() {
+    const grid = document.getElementById('outfitGrid');
+    outfitImages.forEach(src => {
+      const card = document.createElement('div');
+      card.className = 'outfit-card';
+      card.innerHTML = `<img src="${src}" alt="Outfit">`;
+      grid.appendChild(card);
+    });
+  })();
+
+  // ——— Nav switching ———
+  function switchNav(id, btn) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + id).classList.add('active');
+    document.getElementById('inputCard').style.display = id === 'wardrobe' ? 'flex' : 'none';
+  }
+
+  // ——— Selection ———
+  function toggleSelect(el) {
+    if (el.classList.contains('selected')) {
+      el.classList.remove('selected');
+      selected.delete(el);
+    } else {
+      selected.forEach((_, cell) => cell.classList.remove('selected'));
+      selected.clear();
+      el.classList.add('selected');
+      selected.set(el, { img: el.dataset.img, name: el.dataset.name });
+    }
+    updateInputCard();
+  }
+
+  function deselectItem(el) {
+    el.classList.remove('selected');
+    selected.delete(el);
+    updateInputCard();
+  }
+
+  function updateInputCard() {
+    const chipsEl = document.getElementById('selectedChips');
+    const input = document.getElementById('briefInput');
+    chipsEl.innerHTML = '';
+
+    selected.forEach((data, el) => {
+      const chip = document.createElement('div');
+      chip.className = 'sel-chip';
+      chip.innerHTML = `<img src="${data.img}" alt=""><span>${data.name}</span><button class="sel-chip-x">✕</button>`;
+      chip.querySelector('.sel-chip-x').onclick = (e) => { e.stopPropagation(); deselectItem(el); };
+      chipsEl.appendChild(chip);
+    });
+
+    const inputRow = document.querySelector('.input-row');
+    if (selected.size === 0) {
+      input.placeholder = placeholders[0];
+      inputRow.classList.add('centered');
+    } else if (selected.size === 1) {
+      const name = [...selected.values()][0].name;
+      input.placeholder = placeholders[1][name] || 'what goes with this?';
+      inputRow.classList.remove('centered');
+    } else {
+      input.placeholder = placeholders.multi;
+      inputRow.classList.remove('centered');
+    }
+  }
+
+  // ——— Input / Keyboard ———
+  const briefInput = document.getElementById('briefInput');
+
+  briefInput.addEventListener('input', () => {
+    briefInput.style.height = 'auto';
+    briefInput.style.height = briefInput.scrollHeight + 'px';
+  });
+
+  function activateInput() {
+    document.getElementById('keyboard').classList.add('visible');
+    document.getElementById('inputCard').style.bottom = '260px';
+    briefInput.focus();
+  }
+
+  function dismissKeyboard() {
+    document.getElementById('keyboard').classList.remove('visible');
+    document.getElementById('inputCard').style.bottom = '34px';
+  }
+
+  // ——— Generate ———
+  function generate() {
+    dismissKeyboard();
+    document.getElementById('loading').classList.add('visible');
+    runToss();
+  }
+
+  function runToss() {
+    const items = document.querySelectorAll('.toss-item');
+    items.forEach(it => { it.classList.remove('tossing','tossed'); it.style.transform='translate(-50%,-50%) scale(0)'; it.style.opacity='0'; });
+    let i = 0;
+    function next() {
+      if (i >= items.length) {
+        setTimeout(() => { items.forEach(it => { it.classList.remove('tossing','tossed'); it.style.transform='translate(-50%,-50%) scale(0)'; it.style.opacity='0'; }); i=0; next(); }, 400);
+        return;
+      }
+      const it = items[i];
+      const tx = +it.dataset.x, ty = +it.dataset.y;
+      it.classList.add('tossing');
+      it.style.transform = `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(1) rotate(${(Math.random()-0.5)*30}deg)`;
+      it.style.opacity = '1';
+      setTimeout(() => { it.classList.remove('tossing'); it.classList.add('tossed'); it.style.opacity='0'; it.style.transform=`translate(calc(-50% + ${tx*1.8}px), calc(-50% + ${ty*1.8}px)) scale(0.5) rotate(${(Math.random()-0.5)*60}deg)`; }, 600);
+      i++;
+      setTimeout(next, 450);
+    }
+    next();
+    setTimeout(() => {
+      document.getElementById('loading').classList.remove('visible');
+      const ri = document.getElementById('resultItems');
+      ri.innerHTML = '';
+      selected.forEach((data) => {
+        ri.innerHTML += `<div class="result-selected-item"><img src="${data.img}" alt=""></div>`;
+      });
+      const prompt = briefInput.value;
+      document.getElementById('resultPrompt').textContent = prompt ? '"' + prompt + '"' : selected.size > 0 ? 'What goes with these?' : 'Generate an outfit';
+      document.getElementById('result').classList.add('visible');
+    }, 5500);
+  }
+
+  function closeResult() {
+    document.getElementById('result').classList.remove('visible');
+  }
+
+  document.querySelector('.content').addEventListener('click', () => {
+    if (document.getElementById('keyboard').classList.contains('visible')) dismissKeyboard();
+  });
+</script>
+<script>
+(function fitPhone() {
+  const phone = document.querySelector('.phone');
+  function resize() {
+    const sy = (window.innerHeight - 20) / 844;
+    const sx = (window.innerWidth - 20) / 390;
+    const s = Math.min(sy, sx, 1);
+    phone.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', resize);
+  resize();
+})();
+</script>
+
+<script>
+// State initialization from URL params
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  const state = params.get('state');
+  if (state === 'outfits') {
+    switchNav('outfits', document.querySelectorAll('.nav-btn')[1]);
+  } else if (state === 'result') {
+    document.getElementById('resultItems').innerHTML = '<div class="result-selected-item"><img src="assets/items_sticker/02_female_black_fitted_crew_neck_tshirt.png" alt=""></div>';
+    document.getElementById('resultPrompt').textContent = '"style this top for rooftop drinks"';
+    document.getElementById('result').classList.add('visible');
+  }
+})();
+</script>
+
+</body>
+</html>
+
